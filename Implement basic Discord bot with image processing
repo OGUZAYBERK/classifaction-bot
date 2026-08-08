@@ -1,0 +1,71 @@
+
+import discord
+from discord.ext import commands
+from model import get_class
+import os, random
+import requests
+
+intents = discord.Intents.default()
+intents.message_content = True
+
+bot = commands.Bot(command_prefix='$', intents=intents)
+
+
+@bot.event
+async def on_ready():
+    print(f'We have logged in as {bot.user}')
+
+
+@bot.command()
+async def hello(ctx):
+    await ctx.send(f'Hi! I am a bot {bot.user}!')
+
+
+@bot.command()
+async def heh(ctx, count_heh=5):
+    await ctx.send("he" * count_heh)
+
+
+@bot.command()
+async def check(ctx):
+
+    if ctx.message.attachments:
+
+        try:
+            for attachment in ctx.message.attachments:
+
+                file_name = attachment.filename
+
+                # Dosyanın resim olup olmadığını kontrol et
+                if not file_name.lower().endswith((".jpg", ".jpeg", ".png")):
+                    await ctx.send(
+                        "❌ Lütfen JPG, JPEG veya PNG formatında bir resim gönder."
+                    )
+                    return
+
+                # Resmi kaydet
+                await attachment.save(f"./{file_name}")
+
+                # AI ile tahmin yap
+                result = get_class(
+                    model_path="./keras_model.h5",
+                    labels_path="labels.txt",
+                    image_path=f"./{file_name}"
+                )
+
+                # Sonucu kullanıcıya gönder
+                await ctx.send(f"🤖 Tahminim: {result}")
+
+        except Exception as e:
+            await ctx.send(
+                "❌ Resmi işlerken bir hata oluştu. "
+                "Lütfen farklı bir resim dene."
+            )
+
+            print(f"Hata: {e}")
+
+    else:
+        await ctx.send("❌ Resim yüklemeyi unuttun :(")
+
+
+bot.run("BURAYA_TOKENINI_YAZ")
